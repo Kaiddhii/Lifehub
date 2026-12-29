@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lifehub-v2';
+const CACHE_NAME = 'lifehub-v4';
 const CORE_ASSETS = [
   './',
   './index.html',

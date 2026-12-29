@@ -157,9 +157,9 @@
           <span class="w-4 h-4 rounded-full bg-white shadow-sm transform transition-transform dark:translate-x-4"></span>
         </span>
       </button>
-      <button id="sidebar-settings-btn" type="button" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors">
-        <i data-lucide="settings" class="w-4 h-4"></i>
-        <span>Settings & Backup</span>
+      <button id="sidebar-install-btn" type="button" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition-colors">
+        <i data-lucide="download" class="w-4 h-4"></i>
+        <span>Install App</span>
       </button>
     </div>
   </aside>
@@ -167,13 +167,14 @@
   <!-- Mobile Top Header -->
   <header class="md:hidden sticky top-0 z-20 bg-[#F6F7FA]/85 dark:bg-[#0B0F17]/85 backdrop-blur-md border-b border-slate-200/60 dark:border-slate-800/60">
     <div class="px-4 h-12 flex items-center justify-end">
-      <div class="flex items-center gap-1">
+      <div class="flex items-center gap-1.5">
         <button id="mobile-theme-btn" type="button" aria-label="Toggle theme" class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors">
           <i data-lucide="moon" class="w-[18px] h-[18px] dark:hidden"></i>
           <i data-lucide="sun" class="w-[18px] h-[18px] hidden dark:block"></i>
         </button>
-        <button id="mobile-settings-btn" type="button" aria-label="Settings" class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors">
-          <i data-lucide="settings" class="w-[18px] h-[18px]"></i>
+        <button id="mobile-install-btn" type="button" aria-label="Install App" class="h-9 px-3 rounded-xl inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 bg-indigo-50/80 dark:bg-indigo-500/15 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition-colors">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span>Install</span>
         </button>
       </div>
     </div>
@@ -198,11 +199,10 @@
   <!-- Toast Root -->
   <div id="toast-root" class="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-[60] pointer-events-none flex flex-col items-center gap-2"></div>
 
-  <input type="file" id="import-file-input" accept="application/json,.json" class="hidden" />
 
   <script>
     (() => {
-      const STORAGE_KEY = 'lifehub_data_v1';
+      const STORAGE_KEY = 'lifehub_data_v2';
       const GROCERY_CATEGORIES = ['Produce', 'Dairy', 'Pantry', 'Household', 'Other'];
       const WATCH_TYPES = ['Movie', 'Series', 'Other'];
       const WATCH_STATUSES = ['Want to Watch', 'Watching', 'Completed'];
@@ -412,16 +412,17 @@
       }
 
       function loadState() {
+        const defaultTheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
           if (!raw) {
-            const demo = getDemoData();
-            saveState(demo);
-            return demo;
+            const empty = getEmptyData(defaultTheme);
+            saveState(empty);
+            return empty;
           }
           return normalizeState(JSON.parse(raw));
         } catch (err) {
-          return getDemoData();
+          return getEmptyData(defaultTheme);
         }
       }
 
@@ -631,10 +632,7 @@
                 <p class="text-xs font-medium text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">${escapeHtml(dateStr)}</p>
                 <h2 class="text-2xl sm:text-3xl font-bold tracking-tight mt-1">${getGreeting()}</h2>
               </div>
-              <button type="button" data-action="open-settings" class="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#141A24] border border-slate-200/80 dark:border-slate-800/80 shadow-soft hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
-                <i data-lucide="download" class="w-3.5 h-3.5"></i>
-                Backup
-              </button>
+
             </div>
 
             <!-- KPI Cards -->
@@ -1592,10 +1590,10 @@
             <!-- Data Management -->
             <div class="pt-2 border-t border-slate-200/70 dark:border-slate-800 flex flex-col gap-2">
               <button type="button" data-action="confirm-clear-demo" class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-xs font-semibold transition-colors">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear Demo / All Data
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear All Data
               </button>
               <button type="button" data-action="load-demo" class="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 text-xs font-medium transition-colors">
-                Restore sample items
+                Load sample items
               </button>
             </div>
           </div>
@@ -1681,37 +1679,7 @@
         if (actionBtn) {
           const action = actionBtn.getAttribute('data-action');
           if (action === 'close-modal') closeModal();
-          else if (action === 'open-settings') openSettingsModal();
-          else if (action === 'modal-toggle-theme') { toggleTheme(); openSettingsModal(); }
-          else if (action === 'export-json') exportJSON();
-          else if (action === 'import-json') document.getElementById('import-file-input').click();
-          else if (action === 'install-pwa' && deferredInstallPrompt) {
-            deferredInstallPrompt.prompt();
-            deferredInstallPrompt.userChoice.finally(() => {
-              deferredInstallPrompt = null;
-              closeModal();
-            });
-          } else if (action === 'confirm-clear-demo') {
-            openConfirmModal(
-              'Clear all data?',
-              'This removes all sample and saved items from groceries, watch-list, money tracker, and notes on this device.',
-              'Clear Data',
-              () => {
-                state = getEmptyData(state.settings.theme);
-                persist();
-                renderCurrentView();
-                showToast('All data cleared');
-              }
-            );
-          } else if (action === 'load-demo') {
-            const currentTheme = state.settings.theme;
-            state = getDemoData();
-            state.settings.theme = currentTheme;
-            persist();
-            renderCurrentView();
-            closeModal();
-            showToast('Sample items restored', 'success');
-          } else if (action === 'clear-bought') {
+          else if (action === 'clear-bought') {
             const snap = snapshotData();
             const count = state.groceries.filter(g => g.bought).length;
             state.groceries = state.groceries.filter(g => !g.bought);
@@ -2026,14 +1994,19 @@
       document.getElementById('fab-btn').addEventListener('click', () => openAddModal(activeTab));
       document.getElementById('sidebar-theme-btn').addEventListener('click', toggleTheme);
       document.getElementById('mobile-theme-btn').addEventListener('click', toggleTheme);
-      document.getElementById('sidebar-settings-btn').addEventListener('click', openSettingsModal);
-      document.getElementById('mobile-settings-btn').addEventListener('click', openSettingsModal);
+      function triggerInstallApp() {
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          deferredInstallPrompt.userChoice.finally(() => {
+            deferredInstallPrompt = null;
+          });
+        } else {
+          showToast('Open browser menu (⋮) → Install app / Add to Home screen');
+        }
+      }
 
-      document.getElementById('import-file-input').addEventListener('change', (e) => {
-        const file = e.target.files?.[0];
-        if (file) handleImportFile(file);
-        e.target.value = '';
-      });
+      document.getElementById('sidebar-install-btn').addEventListener('click', triggerInstallApp);
+      document.getElementById('mobile-install-btn').addEventListener('click', triggerInstallApp);
 
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeModal();
