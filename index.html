@@ -1,0 +1,2197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>LifeHub — Everyday Organizer</title>
+  <meta name="description" content="A minimal, mobile-first personal everyday organizer for groceries, watch-list, IOUs, and quick notes." />
+  <meta name="theme-color" content="#4F46E5" id="meta-theme-color" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="LifeHub" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234F46E5'/%3E%3Cstop offset='100%25' stop-color='%237C3AED'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='30' fill='url(%23g)'/%3E%3Crect x='30' y='30' width='30' height='30' rx='8' fill='%23fff'/%3E%3Crect x='68' y='30' width='30' height='30' rx='8' fill='%23fff' opacity='0.85'/%3E%3Crect x='30' y='68' width='30' height='30' rx='8' fill='%23fff' opacity='0.85'/%3E%3Ccircle cx='83' cy='83' r='15' fill='%2310B981'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          boxShadow: {
+            soft: '0 2px 14px rgba(15, 23, 42, 0.05)',
+            softLg: '0 10px 30px rgba(15, 23, 42, 0.10)',
+            fab: '0 8px 24px rgba(79, 70, 229, 0.35)'
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+
+  <style>
+    :root {
+      color-scheme: light;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    html.dark {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: contain;
+    }
+    .pb-safe {
+      padding-bottom: calc(var(--safe-bottom) + 0.5rem);
+    }
+    .main-pad {
+      padding-bottom: calc(var(--safe-bottom) + 6.5rem);
+    }
+    @media (min-width: 768px) {
+      .main-pad {
+        padding-bottom: 3rem;
+      }
+    }
+    .fab-pos {
+      bottom: calc(var(--safe-bottom) + 5rem);
+    }
+    @media (min-width: 768px) {
+      .fab-pos {
+        bottom: 2rem;
+      }
+    }
+    .view-enter {
+      animation: fadeSlideUp 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .modal-backdrop {
+      animation: fadeIn 0.16s ease-out;
+    }
+    .modal-panel {
+      animation: slideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @media (min-width: 640px) {
+      .modal-panel {
+        animation: scaleIn 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes scaleIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .accordion-content {
+      transition: max-height 0.24s ease, opacity 0.2s ease;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .swipe-wrap {
+      position: relative;
+      overflow: hidden;
+    }
+    .swipe-bg {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1rem;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+    }
+    .swipe-card {
+      position: relative;
+      z-index: 1;
+      touch-action: pan-y;
+      will-change: transform;
+    }
+    .toast-enter {
+      animation: toastPop 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes toastPop {
+      from { opacity: 0; transform: translate(-50%, 12px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+  </style>
+</head>
+<body class="bg-[#F6F7FA] dark:bg-[#0B0F17] text-slate-900 dark:text-slate-100 antialiased min-h-screen transition-colors duration-200">
+
+  <!-- Desktop Sidebar -->
+  <aside class="hidden md:flex fixed inset-y-0 left-0 w-64 bg-white dark:bg-[#121822] border-r border-slate-200/80 dark:border-slate-800/80 flex-col z-30">
+    <nav id="sidebar-nav" class="flex-1 px-3 pt-4 space-y-1" aria-label="Primary navigation"></nav>
+
+    <div class="p-3 border-t border-slate-200/80 dark:border-slate-800/80 space-y-1">
+      <button id="sidebar-theme-btn" type="button" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors">
+        <span class="flex items-center gap-3">
+          <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+          <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
+          <span class="dark:hidden">Dark Mode</span>
+          <span class="hidden dark:inline">Light Mode</span>
+        </span>
+        <span class="w-9 h-5 rounded-full bg-slate-200 dark:bg-indigo-600 relative inline-flex items-center transition-colors p-0.5">
+          <span class="w-4 h-4 rounded-full bg-white shadow-sm transform transition-transform dark:translate-x-4"></span>
+        </span>
+      </button>
+      <button id="sidebar-settings-btn" type="button" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70 transition-colors">
+        <i data-lucide="settings" class="w-4 h-4"></i>
+        <span>Settings & Backup</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- Mobile Top Header -->
+  <header class="md:hidden sticky top-0 z-20 bg-[#F6F7FA]/85 dark:bg-[#0B0F17]/85 backdrop-blur-md border-b border-slate-200/60 dark:border-slate-800/60">
+    <div class="px-4 h-12 flex items-center justify-end">
+      <div class="flex items-center gap-1">
+        <button id="mobile-theme-btn" type="button" aria-label="Toggle theme" class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors">
+          <i data-lucide="moon" class="w-[18px] h-[18px] dark:hidden"></i>
+          <i data-lucide="sun" class="w-[18px] h-[18px] hidden dark:block"></i>
+        </button>
+        <button id="mobile-settings-btn" type="button" aria-label="Settings" class="w-9 h-9 rounded-xl flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition-colors">
+          <i data-lucide="settings" class="w-[18px] h-[18px]"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="md:pl-64 min-h-screen">
+    <div id="app-content" class="max-w-4xl mx-auto px-4 sm:px-6 pt-4 md:pt-8 main-pad"></div>
+  </main>
+
+  <!-- Floating Action Button -->
+  <button id="fab-btn" type="button" aria-label="Quick add" class="fixed right-4 sm:right-6 md:right-8 fab-pos z-30 w-14 h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white shadow-fab flex items-center justify-center transition-all duration-150">
+    <i data-lucide="plus" class="w-6 h-6"></i>
+  </button>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav id="bottom-nav" class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/90 dark:bg-[#121822]/90 backdrop-blur-lg border-t border-slate-200/80 dark:border-slate-800/80 pb-safe" aria-label="Mobile navigation"></nav>
+
+  <!-- Modal Root -->
+  <div id="modal-root" class="fixed inset-0 z-50 hidden"></div>
+
+  <!-- Toast Root -->
+  <div id="toast-root" class="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-[60] pointer-events-none flex flex-col items-center gap-2"></div>
+
+  <input type="file" id="import-file-input" accept="application/json,.json" class="hidden" />
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'lifehub_data_v1';
+      const GROCERY_CATEGORIES = ['Produce', 'Dairy', 'Pantry', 'Household', 'Other'];
+      const WATCH_TYPES = ['Movie', 'Series', 'Other'];
+      const WATCH_STATUSES = ['Want to Watch', 'Watching', 'Completed'];
+      const NOTE_COLORS = {
+        none: {
+          label: 'Neutral',
+          dot: 'bg-slate-400',
+          card: 'bg-white dark:bg-[#141A24] border-slate-200/80 dark:border-slate-800/80'
+        },
+        indigo: {
+          label: 'Indigo',
+          dot: 'bg-indigo-500',
+          card: 'bg-indigo-50/75 dark:bg-indigo-950/30 border-indigo-200/80 dark:border-indigo-800/50'
+        },
+        amber: {
+          label: 'Amber',
+          dot: 'bg-amber-500',
+          card: 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-200/80 dark:border-amber-800/50'
+        },
+        emerald: {
+          label: 'Green',
+          dot: 'bg-emerald-500',
+          card: 'bg-emerald-50/75 dark:bg-emerald-950/30 border-emerald-200/80 dark:border-emerald-800/50'
+        },
+        rose: {
+          label: 'Rose',
+          dot: 'bg-rose-500',
+          card: 'bg-rose-50/75 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-800/50'
+        },
+        sky: {
+          label: 'Sky',
+          dot: 'bg-sky-500',
+          card: 'bg-sky-50/75 dark:bg-sky-950/30 border-sky-200/80 dark:border-sky-800/50'
+        }
+      };
+
+      const CATEGORY_ICONS = {
+        Produce: 'leaf',
+        Dairy: 'milk',
+        Pantry: 'package',
+        Household: 'sparkles',
+        Other: 'shopping-bag'
+      };
+
+      const NAV_ITEMS = [
+        { id: 'home', label: 'Home', icon: 'home' },
+        { id: 'grocery', label: 'Grocery', icon: 'shopping-cart' },
+        { id: 'watch', label: 'Watch', icon: 'tv' },
+        { id: 'money', label: 'Money', icon: 'wallet' },
+        { id: 'notes', label: 'Notes', icon: 'sticky-note' }
+      ];
+
+      function uid() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      }
+
+      function daysAgoISO(days = 0) {
+        const d = new Date(Date.now() - days * 86400000);
+        const off = d.getTimezoneOffset();
+        const local = new Date(d.getTime() - off * 60000);
+        return local.toISOString().slice(0, 10);
+      }
+
+      function todayISO() {
+        return daysAgoISO(0);
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatINR(num) {
+        const n = Number(num) || 0;
+        return '₹' + Math.abs(n).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+      }
+
+      function formatSignedINR(num) {
+        const n = Number(num) || 0;
+        if (n === 0) return '₹0';
+        return (n > 0 ? '+' : '-') + formatINR(n);
+      }
+
+      function formatDateShort(iso) {
+        if (!iso) return '';
+        const d = new Date(iso + 'T00:00:00');
+        if (isNaN(d.getTime())) return iso;
+        return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+      }
+
+      function getGreeting() {
+        const h = new Date().getHours();
+        if (h < 12) return 'Good morning';
+        if (h < 17) return 'Good afternoon';
+        return 'Good evening';
+      }
+
+      function getDemoData() {
+        const today = todayISO();
+        const twoDaysAgo = daysAgoISO(2);
+        const fiveDaysAgo = daysAgoISO(5);
+        const weekAgo = daysAgoISO(7);
+
+        return {
+          settings: {
+            theme: window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
+            isDemo: true
+          },
+          groceries: [
+            { id: uid(), name: 'Fresh Spinach', qty: '1 bunch', category: 'Produce', bought: false, createdAt: Date.now() - 400000 },
+            { id: uid(), name: 'Tomatoes', qty: '1 kg', category: 'Produce', bought: false, createdAt: Date.now() - 380000 },
+            { id: uid(), name: 'Bananas', qty: '6 pcs', category: 'Produce', bought: false, createdAt: Date.now() - 360000 },
+            { id: uid(), name: 'Full Cream Milk', qty: '2 L', category: 'Dairy', bought: false, createdAt: Date.now() - 340000 },
+            { id: uid(), name: 'Greek Yogurt', qty: '400 g', category: 'Dairy', bought: false, createdAt: Date.now() - 320000 },
+            { id: uid(), name: 'Basmati Rice', qty: '2 kg', category: 'Pantry', bought: false, createdAt: Date.now() - 300000 },
+            { id: uid(), name: 'Dish Soap', qty: '1 bottle', category: 'Household', bought: false, createdAt: Date.now() - 280000 },
+            { id: uid(), name: 'Coriander Leaves', qty: '1 bunch', category: 'Produce', bought: true, createdAt: Date.now() - 260000 }
+          ],
+          watchlist: [
+            { id: uid(), title: 'Severance', type: 'Series', status: 'Watching', notes: 'Apple TV+ · Season 2, Ep 4', rating: 0, createdAt: Date.now() - 500000 },
+            { id: uid(), title: 'Dune: Part Two', type: 'Movie', status: 'Want to Watch', notes: 'Rewatch in 4K with headphones', rating: 0, createdAt: Date.now() - 450000 },
+            { id: uid(), title: 'Past Lives', type: 'Movie', status: 'Want to Watch', notes: 'Recommended by Rohan', rating: 0, createdAt: Date.now() - 400000 },
+            { id: uid(), title: 'Veritasium — Why It Was Almost Impossible to Make the Blue LED', type: 'Other', status: 'Completed', notes: 'YouTube documentary · Brilliant story', rating: 5, createdAt: Date.now() - 350000 },
+            { id: uid(), title: 'Panchayat', type: 'Series', status: 'Completed', notes: 'Prime Video · Comfort watch', rating: 5, createdAt: Date.now() - 300000 }
+          ],
+          ious: [
+            { id: uid(), person: 'Rohan Kulkarni', amount: 1200, type: 'Lent', note: 'Dinner bill split', date: twoDaysAgo, status: 'Pending', createdAt: Date.now() - 600000 },
+            { id: uid(), person: 'Rohan Kulkarni', amount: 350, type: 'Borrowed', note: 'Auto/cab share home', date: today, status: 'Pending', createdAt: Date.now() - 550000 },
+            { id: uid(), person: 'Ananya Deshmukh', amount: 650, type: 'Borrowed', note: 'Movie & snacks tickets', date: fiveDaysAgo, status: 'Pending', createdAt: Date.now() - 500000 },
+            { id: uid(), person: 'Vikram Joshi', amount: 1800, type: 'Lent', note: 'Train ticket booking share', date: weekAgo, status: 'Pending', createdAt: Date.now() - 450000 },
+            { id: uid(), person: 'Priya Nair', amount: 420, type: 'Lent', note: 'Filter coffee & breakfast', date: weekAgo, status: 'Settled', createdAt: Date.now() - 400000 }
+          ],
+          notes: [
+            { id: uid(), title: 'Weekend Errands', body: 'Pick up dry cleaning before 6 PM, buy birthday card for Mom, and check scooter tyre pressure.', color: 'amber', pinned: true, updatedAt: Date.now() - 200000 },
+            { id: uid(), title: 'Micro-habit Tracker Idea', body: 'Simple daily check-in with zero noisy notifications. Just a calm grid and optional streaks.', color: 'indigo', pinned: false, updatedAt: Date.now() - 300000 },
+            { id: uid(), title: 'Fiber Wi-Fi Renewal', body: 'Plan renews on the 5th. Compare annual discount vs monthly 200 Mbps tier.', color: 'emerald', pinned: false, updatedAt: Date.now() - 400000 },
+            { id: uid(), title: 'Gift Ideas for Dad', body: 'Leather watch strap, Chikmagalur coffee sampler pack, or a hardcover history book.', color: 'sky', pinned: false, updatedAt: Date.now() - 500000 }
+          ]
+        };
+      }
+
+      function getEmptyData(theme) {
+        return {
+          settings: { theme: theme || 'light', isDemo: false },
+          groceries: [],
+          watchlist: [],
+          ious: [],
+          notes: []
+        };
+      }
+
+      function normalizeState(parsed) {
+        const safeGroceries = Array.isArray(parsed?.groceries)
+          ? parsed.groceries.filter(g => g && String(g.name || '').trim()).map(g => ({
+              id: String(g.id || uid()),
+              name: String(g.name).trim(),
+              qty: String(g.qty || '').trim(),
+              category: GROCERY_CATEGORIES.includes(g.category) ? g.category : 'Other',
+              bought: !!g.bought,
+              createdAt: Number(g.createdAt) || Date.now()
+            }))
+          : [];
+        const safeWatch = Array.isArray(parsed?.watchlist)
+          ? parsed.watchlist.filter(w => w && String(w.title || '').trim()).map(w => ({
+              id: String(w.id || uid()),
+              title: String(w.title).trim(),
+              type: WATCH_TYPES.includes(w.type) ? w.type : 'Other',
+              status: WATCH_STATUSES.includes(w.status) ? w.status : 'Want to Watch',
+              notes: String(w.notes || '').trim(),
+              rating: Math.min(5, Math.max(0, Number(w.rating) || 0)),
+              createdAt: Number(w.createdAt) || Date.now()
+            }))
+          : [];
+        const safeIous = Array.isArray(parsed?.ious)
+          ? parsed.ious.filter(i => i && String(i.person || '').trim() && Number(i.amount) > 0).map(i => ({
+              id: String(i.id || uid()),
+              person: String(i.person).trim(),
+              amount: Number(i.amount),
+              type: i.type === 'Borrowed' ? 'Borrowed' : 'Lent',
+              note: String(i.note || '').trim(),
+              date: typeof i.date === 'string' && i.date ? i.date : todayISO(),
+              status: i.status === 'Settled' ? 'Settled' : 'Pending',
+              createdAt: Number(i.createdAt) || Date.now()
+            }))
+          : [];
+        const safeNotes = Array.isArray(parsed?.notes)
+          ? parsed.notes.filter(n => n && (String(n.title || '').trim() || String(n.body || '').trim())).map(n => ({
+              id: String(n.id || uid()),
+              title: String(n.title || '').trim() || 'Untitled Note',
+              body: String(n.body || '').trim(),
+              color: Object.prototype.hasOwnProperty.call(NOTE_COLORS, n.color) ? n.color : 'none',
+              pinned: !!n.pinned,
+              updatedAt: Number(n.updatedAt) || Date.now()
+            }))
+          : [];
+        return {
+          settings: { theme: parsed?.settings?.theme === 'dark' ? 'dark' : 'light', isDemo: !!parsed?.settings?.isDemo },
+          groceries: safeGroceries,
+          watchlist: safeWatch,
+          ious: safeIous,
+          notes: safeNotes
+        };
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            const demo = getDemoData();
+            saveState(demo);
+            return demo;
+          }
+          return normalizeState(JSON.parse(raw));
+        } catch (err) {
+          return getDemoData();
+        }
+      }
+
+      function saveState(next) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+        } catch (err) {
+          // Ignore storage quota errors in restricted frames
+        }
+      }
+
+      let state = loadState();
+      let activeTab = 'home';
+      let searchQueries = { grocery: '', watch: '', money: '', notes: '' };
+      let collapsedCategories = {};
+      let boughtCollapsed = false;
+      let watchStatusFilter = 'All';
+      let watchTypeFilter = 'All';
+      let moneyFilter = 'All';
+      let noteColorFilter = 'all';
+      let lastGroceryCategory = 'Produce';
+      let deferredInstallPrompt = null;
+
+      function persist() {
+        saveState(state);
+      }
+
+      function applyTheme() {
+        const isDark = state.settings.theme === 'dark';
+        document.documentElement.classList.toggle('dark', isDark);
+        const meta = document.getElementById('meta-theme-color');
+        if (meta) meta.setAttribute('content', isDark ? '#0B0F17' : '#4F46E5');
+      }
+
+      function toggleTheme() {
+        state.settings.theme = state.settings.theme === 'dark' ? 'light' : 'dark';
+        persist();
+        applyTheme();
+        refreshIcons();
+      }
+
+      function refreshIcons() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+
+      function showToast(message, type = 'default', undoFn = null) {
+        const root = document.getElementById('toast-root');
+        // Keep only the latest undoable toast to avoid stacking clutter
+        if (undoFn) {
+          root.querySelectorAll('[data-undo-toast]').forEach(n => n.remove());
+        }
+        const el = document.createElement('div');
+        const colorCls = type === 'success'
+          ? 'bg-emerald-600 text-white'
+          : type === 'danger'
+            ? 'bg-rose-600 text-white'
+            : 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900';
+        el.className = `toast-enter pointer-events-auto flex items-center gap-3 px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium shadow-softLg ${colorCls} whitespace-nowrap`;
+        if (undoFn) el.setAttribute('data-undo-toast', '1');
+
+        const textSpan = document.createElement('span');
+        textSpan.textContent = message;
+        el.appendChild(textSpan);
+
+        let removed = false;
+        const dismiss = () => {
+          if (removed) return;
+          removed = true;
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(8px)';
+          el.style.transition = 'all 0.2s ease';
+          setTimeout(() => el.remove(), 220);
+        };
+
+        if (typeof undoFn === 'function') {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = 'Undo';
+          btn.className = 'text-xs font-bold uppercase tracking-wide text-indigo-300 dark:text-indigo-600 hover:underline focus:outline-none';
+          btn.addEventListener('click', () => {
+            if (removed) return;
+            dismiss();
+            undoFn();
+            showToast('Undone', 'success');
+          });
+          el.appendChild(btn);
+        }
+
+        root.appendChild(el);
+        setTimeout(dismiss, undoFn ? 4500 : 2300);
+      }
+
+      function snapshotData() {
+        return {
+          groceries: JSON.parse(JSON.stringify(state.groceries)),
+          watchlist: JSON.parse(JSON.stringify(state.watchlist)),
+          ious: JSON.parse(JSON.stringify(state.ious)),
+          notes: JSON.parse(JSON.stringify(state.notes))
+        };
+      }
+
+      function restoreSnapshot(snap) {
+        state.groceries = snap.groceries;
+        state.watchlist = snap.watchlist;
+        state.ious = snap.ious;
+        state.notes = snap.notes;
+        persist();
+        renderCurrentView();
+      }
+
+      function computeMoneySummary() {
+        let owedToMe = 0;
+        let iOwe = 0;
+        for (const entry of state.ious) {
+          if (entry.status !== 'Pending') continue;
+          const amt = Number(entry.amount) || 0;
+          if (entry.type === 'Lent') owedToMe += amt;
+          else iOwe += amt;
+        }
+        return { owedToMe, iOwe, net: owedToMe - iOwe };
+      }
+
+      function getNextToWatch() {
+        const watching = state.watchlist.find(w => w.status === 'Watching');
+        if (watching) return watching;
+        return state.watchlist.find(w => w.status === 'Want to Watch') || null;
+      }
+
+      function getNavBadge(tabId) {
+        if (tabId === 'grocery') return state.groceries.filter(g => !g.bought).length || '';
+        if (tabId === 'watch') return state.watchlist.filter(w => w.status !== 'Completed').length || '';
+        if (tabId === 'money') return state.ious.filter(i => i.status === 'Pending').length || '';
+        if (tabId === 'notes') return state.notes.length || '';
+        return '';
+      }
+
+      function renderNav() {
+        const sidebar = document.getElementById('sidebar-nav');
+        sidebar.innerHTML = NAV_ITEMS.map(item => {
+          const isActive = activeTab === item.id;
+          const badge = getNavBadge(item.id);
+          return `
+            <button type="button" data-nav="${item.id}" class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
+              isActive
+                ? 'bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 shadow-sm'
+                : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/60 hover:text-slate-900 dark:hover:text-slate-200'
+            }">
+              <span class="flex items-center gap-3">
+                <i data-lucide="${item.icon}" class="w-[18px] h-[18px]"></i>
+                <span>${item.label}</span>
+              </span>
+              ${badge ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+                isActive ? 'bg-indigo-600 text-white' : 'bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
+              }">${badge}</span>` : ''}
+            </button>
+          `;
+        }).join('');
+
+        const bottom = document.getElementById('bottom-nav');
+        bottom.innerHTML = `
+          <div class="grid grid-cols-5 h-16 px-1">
+            ${NAV_ITEMS.map(item => {
+              const isActive = activeTab === item.id;
+              return `
+                <button type="button" data-nav="${item.id}" class="flex flex-col items-center justify-center gap-1 rounded-xl transition-colors ${
+                  isActive
+                    ? 'text-indigo-600 dark:text-indigo-400'
+                    : 'text-slate-500 dark:text-slate-400'
+                }">
+                  <span class="relative flex items-center justify-center w-10 h-7 rounded-full transition-colors ${
+                    isActive ? 'bg-indigo-50 dark:bg-indigo-500/15' : ''
+                  }">
+                    <i data-lucide="${item.icon}" class="w-[19px] h-[19px]"></i>
+                  </span>
+                  <span class="text-[10px] font-semibold tracking-tight">${item.label}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        `;
+
+      }
+
+      // ---- VIEW RENDERERS ----
+
+      function renderHome() {
+        const pendingGroceries = state.groceries.filter(g => !g.bought);
+        const { owedToMe, iOwe, net } = computeMoneySummary();
+        const nextWatch = getNextToWatch();
+        const pinnedNotes = state.notes.filter(n => n.pinned);
+        const dateStr = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
+
+        const netColor = net > 0
+          ? 'text-emerald-600 dark:text-emerald-400'
+          : net < 0
+            ? 'text-rose-600 dark:text-rose-400'
+            : 'text-slate-900 dark:text-slate-100';
+
+        const netLabel = net > 0 ? 'Overall owed to you' : net < 0 ? 'Overall you owe' : 'All settled up';
+
+        return `
+          <div class="view-enter space-y-6">
+            <div class="flex items-end justify-between gap-4">
+              <div>
+                <p class="text-xs font-medium text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">${escapeHtml(dateStr)}</p>
+                <h2 class="text-2xl sm:text-3xl font-bold tracking-tight mt-1">${getGreeting()}</h2>
+              </div>
+              <button type="button" data-action="open-settings" class="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-[#141A24] border border-slate-200/80 dark:border-slate-800/80 shadow-soft hover:border-slate-300 dark:hover:border-slate-700 transition-colors">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                Backup
+              </button>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <!-- Pending Groceries -->
+              <button type="button" data-nav="grocery" class="text-left bg-white dark:bg-[#141A24] p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-soft hover:shadow-md hover:border-indigo-200 dark:hover:border-indigo-800/70 transition-all group">
+                <div class="flex items-center justify-between">
+                  <span class="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                    <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                  </span>
+                  <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400 group-hover:text-indigo-500 transition-colors"></i>
+                </div>
+                <p class="text-3xl font-bold tracking-tight mt-4">${pendingGroceries.length}</p>
+                <p class="text-sm font-medium text-slate-700 dark:text-slate-300 mt-0.5">Pending groceries</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${
+                  pendingGroceries.length === 0 ? 'Kitchen is stocked' : `${state.groceries.filter(g => g.bought).length} in bought`
+                }</p>
+              </button>
+
+              <!-- Net Money Balance -->
+              <button type="button" data-nav="money" class="text-left bg-white dark:bg-[#141A24] p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-soft hover:shadow-md hover:border-indigo-200 dark:hover:border-indigo-800/70 transition-all group">
+                <div class="flex items-center justify-between">
+                  <span class="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+                    <i data-lucide="wallet" class="w-5 h-5"></i>
+                  </span>
+                  <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400 group-hover:text-indigo-500 transition-colors"></i>
+                </div>
+                <p class="text-3xl font-bold tracking-tight mt-4 ${netColor}">${formatSignedINR(net)}</p>
+                <p class="text-sm font-medium text-slate-700 dark:text-slate-300 mt-0.5">${netLabel}</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  <span class="text-emerald-600 dark:text-emerald-400 font-medium">${formatINR(owedToMe)} in</span>
+                  <span class="mx-1.5">·</span>
+                  <span class="text-rose-600 dark:text-rose-400 font-medium">${formatINR(iOwe)} out</span>
+                </p>
+              </button>
+
+              <!-- Next to Watch -->
+              <button type="button" data-nav="watch" class="text-left bg-white dark:bg-[#141A24] p-5 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-soft hover:shadow-md hover:border-indigo-200 dark:hover:border-indigo-800/70 transition-all group">
+                <div class="flex items-center justify-between">
+                  <span class="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+                    <i data-lucide="play" class="w-5 h-5"></i>
+                  </span>
+                  <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-400 group-hover:text-indigo-500 transition-colors"></i>
+                </div>
+                ${nextWatch ? `
+                  <p class="text-lg font-bold tracking-tight mt-4 line-clamp-1">${escapeHtml(nextWatch.title)}</p>
+                  <p class="text-sm font-medium text-slate-700 dark:text-slate-300 mt-1">${escapeHtml(nextWatch.status)}</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-1">${escapeHtml(nextWatch.type)}${nextWatch.notes ? ' · ' + escapeHtml(nextWatch.notes) : ''}</p>
+                ` : `
+                  <p class="text-lg font-bold tracking-tight mt-4 text-slate-400">Queue empty</p>
+                  <p class="text-sm font-medium text-slate-700 dark:text-slate-300 mt-1">Nothing lined up</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tap + to add a title</p>
+                `}
+              </button>
+            </div>
+
+            <!-- Quick Add Shortcuts -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              <button type="button" data-quick-add="grocery" class="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white dark:bg-[#141A24] border border-slate-200/80 dark:border-slate-800/80 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-soft hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5 text-emerald-500"></i> Grocery Item
+              </button>
+              <button type="button" data-quick-add="watch" class="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white dark:bg-[#141A24] border border-slate-200/80 dark:border-slate-800/80 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-soft hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5 text-amber-500"></i> Watch Title
+              </button>
+              <button type="button" data-quick-add="money" class="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white dark:bg-[#141A24] border border-slate-200/80 dark:border-slate-800/80 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-soft hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5 text-indigo-500"></i> Money IOU
+              </button>
+              <button type="button" data-quick-add="notes" class="shrink-0 inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-white dark:bg-[#141A24] border border-slate-200/80 dark:border-slate-800/80 text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-soft hover:bg-slate-50 dark:hover:bg-slate-800/70 transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5 text-sky-500"></i> Quick Note
+              </button>
+            </div>
+
+            <!-- Two-column Overview -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <!-- Quick Grocery Check-off -->
+              <section class="bg-white dark:bg-[#141A24] rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-soft p-5">
+                <div class="flex items-center justify-between mb-3.5">
+                  <h3 class="text-sm font-semibold">Up next to buy</h3>
+                  <button type="button" data-nav="grocery" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">See all</button>
+                </div>
+                ${pendingGroceries.length === 0 ? `
+                  <p class="text-sm text-slate-500 dark:text-slate-400 py-4 text-center">No pending items on your grocery list.</p>
+                ` : `
+                  <div class="divide-y divide-slate-100 dark:divide-slate-800/80">
+                    ${pendingGroceries.slice(0, 4).map(item => `
+                      <div class="flex items-center gap-3 py-2.5">
+                        <button type="button" data-grocery-toggle="${item.id}" aria-label="Mark bought" class="w-5 h-5 rounded-md border-2 border-slate-300 dark:border-slate-600 hover:border-emerald-500 flex items-center justify-center shrink-0 transition-colors"></button>
+                        <div class="min-w-0 flex-1">
+                          <p class="text-sm font-medium truncate">${escapeHtml(item.name)}</p>
+                          <p class="text-[11px] text-slate-500 dark:text-slate-400">${escapeHtml(item.category)}${item.qty ? ' · ' + escapeHtml(item.qty) : ''}</p>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                `}
+              </section>
+
+              <!-- Pinned Notes -->
+              <section class="bg-white dark:bg-[#141A24] rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-soft p-5">
+                <div class="flex items-center justify-between mb-3.5">
+                  <h3 class="text-sm font-semibold">Pinned notes</h3>
+                  <button type="button" data-nav="notes" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">Open notes</button>
+                </div>
+                ${(pinnedNotes.length > 0 ? pinnedNotes : state.notes.slice(0, 2)).length === 0 ? `
+                  <p class="text-sm text-slate-500 dark:text-slate-400 py-4 text-center">No notes yet. Tap + to capture a thought.</p>
+                ` : `
+                  <div class="space-y-2.5">
+                    ${(pinnedNotes.length > 0 ? pinnedNotes : state.notes.slice(0, 2)).slice(0, 3).map(note => {
+                      const color = NOTE_COLORS[note.color] || NOTE_COLORS.none;
+                      return `
+                        <button type="button" data-note-edit="${note.id}" class="w-full text-left p-3.5 rounded-xl border ${color.card} hover:opacity-95 transition-opacity">
+                          <div class="flex items-center gap-1.5">
+                            ${note.pinned ? '<i data-lucide="pin" class="w-3.5 h-3.5 text-amber-500 shrink-0"></i>' : ''}
+                            <p class="text-sm font-semibold truncate">${escapeHtml(note.title || 'Untitled Note')}</p>
+                          </div>
+                          ${note.body ? `<p class="text-xs text-slate-600 dark:text-slate-400 mt-1 line-clamp-2">${escapeHtml(note.body)}</p>` : ''}
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                `}
+              </section>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderGrocery() {
+        const q = searchQueries.grocery.trim().toLowerCase();
+        const filtered = state.groceries.filter(g => {
+          if (!q) return true;
+          return g.name.toLowerCase().includes(q) || g.category.toLowerCase().includes(q) || (g.qty || '').toLowerCase().includes(q);
+        });
+
+        const pending = filtered.filter(g => !g.bought);
+        const bought = filtered.filter(g => g.bought);
+
+        const groupsHtml = GROCERY_CATEGORIES.map(cat => {
+          const items = pending.filter(g => g.category === cat);
+          if (items.length === 0) return '';
+          const collapsed = !!collapsedCategories[cat];
+          const icon = CATEGORY_ICONS[cat] || 'shopping-bag';
+          return `
+            <div class="bg-white dark:bg-[#141A24] rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-soft overflow-hidden">
+              <button type="button" data-cat-toggle="${cat}" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                <span class="flex items-center gap-2.5">
+                  <span class="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 flex items-center justify-center">
+                    <i data-lucide="${icon}" class="w-4 h-4"></i>
+                  </span>
+                  <span class="text-sm font-semibold">${cat}</span>
+                  <span class="text-xs font-medium text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">${items.length}</span>
+                </span>
+                <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-200 ${collapsed ? '-rotate-90' : ''}"></i>
+              </button>
+              ${collapsed ? '' : `
+                <div class="divide-y divide-slate-100 dark:divide-slate-800/70 border-t border-slate-100 dark:border-slate-800/70">
+                  ${items.map(item => `
+                    <div class="swipe-wrap" data-swipe-kind="grocery" data-swipe-id="${item.id}">
+                      <div class="swipe-bg bg-emerald-500 text-white text-xs font-semibold">
+                        <span class="flex items-center gap-1.5" data-swipe-left-label><i data-lucide="check" class="w-4 h-4"></i> Bought</span>
+                        <span class="flex items-center gap-1.5 ml-auto" data-swipe-right-label>Delete <i data-lucide="trash-2" class="w-4 h-4"></i></span>
+                      </div>
+                      <div class="swipe-card bg-white dark:bg-[#141A24] flex items-center gap-3 px-4 py-3 group">
+                        <button type="button" data-grocery-toggle="${item.id}" aria-label="Check off ${escapeHtml(item.name)}" class="w-5 h-5 rounded-md border-2 border-slate-300 dark:border-slate-600 hover:border-emerald-500 flex items-center justify-center shrink-0 transition-colors"></button>
+                        <div class="min-w-0 flex-1">
+                          <p class="text-sm font-medium">${escapeHtml(item.name)}</p>
+                          ${item.qty ? `<p class="text-xs text-slate-500 dark:text-slate-400">${escapeHtml(item.qty)}</p>` : ''}
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                          <button type="button" data-grocery-edit="${item.id}" aria-label="Edit item" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                          </button>
+                          <button type="button" data-grocery-delete="${item.id}" aria-label="Delete item" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="view-enter space-y-5">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 class="text-2xl font-bold tracking-tight hidden md:block">Grocery List</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">${state.groceries.filter(g => !g.bought).length} pending · ${state.groceries.filter(g => g.bought).length} bought</p>
+              </div>
+              ${state.groceries.some(g => g.bought) ? `
+                <button type="button" data-action="clear-bought" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/20 transition-colors">
+                  <i data-lucide="trash" class="w-3.5 h-3.5"></i> Clear bought
+                </button>
+              ` : ''}
+            </div>
+
+            <!-- Inline Quick Add -->
+            <form id="grocery-inline-form" class="bg-white dark:bg-[#141A24] p-2.5 rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-soft flex flex-col sm:flex-row gap-2">
+              <input id="grocery-quick-name" type="text" placeholder="Add grocery item (e.g. Milk, Apples)..." class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" required />
+              <div class="flex gap-2">
+                <input id="grocery-quick-qty" type="text" placeholder="Qty" class="w-24 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <select id="grocery-quick-cat" class="flex-1 sm:w-32 px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  ${GROCERY_CATEGORIES.map(c => `<option value="${c}" ${lastGroceryCategory === c ? 'selected' : ''}>${c}</option>`).join('')}
+                </select>
+                <button type="submit" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors shrink-0">Add</button>
+              </div>
+            </form>
+
+            <!-- Search -->
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="search" data-search="grocery" value="${escapeHtml(searchQueries.grocery)}" placeholder="Search groceries or categories..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#141A24] border border-slate-200/80 dark:border-slate-800/80 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-soft" />
+            </div>
+
+            <!-- Pending Groups -->
+            ${pending.length === 0 ? `
+              <div class="bg-white dark:bg-[#141A24] rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                  <i data-lucide="shopping-cart" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-semibold">${q ? 'No matching items found' : 'All caught up!'}</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">${q ? 'Try a different search term.' : 'Add items above whenever you run low on something.'}</p>
+              </div>
+            ` : `<div class="space-y-3">${groupsHtml}</div>`}
+
+            <!-- Bought Section -->
+            ${bought.length > 0 ? `
+              <div class="bg-white dark:bg-[#141A24] rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-soft overflow-hidden">
+                <button type="button" data-action="toggle-bought-section" class="w-full px-4 py-3.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors">
+                  <span class="flex items-center gap-2.5">
+                    <span class="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+                      <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    </span>
+                    <span class="text-sm font-semibold text-slate-600 dark:text-slate-300">Bought</span>
+                    <span class="text-xs font-medium text-slate-500 bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded-full">${bought.length}</span>
+                  </span>
+                  <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform duration-200 ${boughtCollapsed ? '-rotate-90' : ''}"></i>
+                </button>
+                ${boughtCollapsed ? '' : `
+                  <div class="divide-y divide-slate-100 dark:divide-slate-800/70 border-t border-slate-100 dark:border-slate-800/70">
+                    ${bought.map(item => `
+                      <div class="swipe-wrap" data-swipe-kind="grocery" data-swipe-id="${item.id}">
+                        <div class="swipe-bg bg-amber-500 text-white text-xs font-semibold">
+                          <span class="flex items-center gap-1.5" data-swipe-left-label><i data-lucide="undo-2" class="w-4 h-4"></i> Restore</span>
+                          <span class="flex items-center gap-1.5 ml-auto" data-swipe-right-label>Delete <i data-lucide="trash-2" class="w-4 h-4"></i></span>
+                        </div>
+                        <div class="swipe-card bg-white dark:bg-[#141A24] flex items-center gap-3 px-4 py-3 opacity-75">
+                          <button type="button" data-grocery-toggle="${item.id}" aria-label="Uncheck ${escapeHtml(item.name)}" class="w-5 h-5 rounded-md bg-emerald-500 text-white flex items-center justify-center shrink-0 transition-colors">
+                            <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                          </button>
+                          <div class="min-w-0 flex-1">
+                            <p class="text-sm line-through text-slate-500 dark:text-slate-400">${escapeHtml(item.name)}</p>
+                            <p class="text-[11px] text-slate-400">${escapeHtml(item.category)}${item.qty ? ' · ' + escapeHtml(item.qty) : ''}</p>
+                          </div>
+                          <button type="button" data-grocery-delete="${item.id}" aria-label="Delete item" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                          </button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+                `}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      function renderWatch() {
+        const q = searchQueries.watch.trim().toLowerCase();
+        const filtered = state.watchlist.filter(item => {
+          if (watchStatusFilter !== 'All' && item.status !== watchStatusFilter) return false;
+          if (watchTypeFilter !== 'All' && item.type !== watchTypeFilter) return false;
+          if (!q) return true;
+          return item.title.toLowerCase().includes(q) || (item.notes || '').toLowerCase().includes(q) || item.type.toLowerCase().includes(q);
+        });
+
+        const statusBadge = {
+          'Want to Watch': 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300',
+          'Watching': 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300',
+          'Completed': 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+        };
+
+        const typeIcon = { Movie: 'film', Series: 'tv', Other: 'youtube' };
+
+        return `
+          <div class="view-enter space-y-5">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 class="text-2xl font-bold tracking-tight hidden md:block">Watch-List</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">${state.watchlist.filter(w => w.status === 'Watching').length} watching · ${state.watchlist.filter(w => w.status === 'Want to Watch').length} queued · ${state.watchlist.filter(w => w.status === 'Completed').length} completed</p>
+              </div>
+              <button type="button" data-quick-add="watch" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add title
+              </button>
+            </div>
+
+            <!-- Search -->
+            <div class="relative">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+              <input type="search" data-search="watch" value="${escapeHtml(searchQueries.watch)}" placeholder="Search titles, platforms, or notes..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#141A24] border border-slate-200/80 dark:border-slate-800/80 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-soft" />
+            </div>
+
+            <!-- Filters -->
+            <div class="space-y-2.5">
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                ${['All', ...WATCH_STATUSES].map(s => `
+                  <button type="button" data-watch-status="${s}" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                    watchStatusFilter === s
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'bg-white dark:bg-[#141A24] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800/80 hover:border-slate-300 dark:hover:border-slate-700'
+                  }">${s}</button>
+                `).join('')}
+              </div>
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                <span class="text-[11px] font-medium text-slate-400 uppercase tracking-wider mr-1">Type:</span>
+                ${['All', ...WATCH_TYPES].map(t => `
+                  <button type="button" data-watch-type="${t}" class="shrink-0 px-3 py-1 rounded-lg text-xs font-medium transition-colors ${
+                    watchTypeFilter === t
+                      ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900'
+                      : 'bg-slate-200/60 dark:bg-slate-800/70 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                  }">${t === 'Other' ? 'YouTube / Other' : t}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Watch Cards -->
+            ${filtered.length === 0 ? `
+              <div class="bg-white dark:bg-[#141A24] rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                  <i data-lucide="tv" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-semibold">No titles match these filters</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Clear filters or add something new to watch.</p>
+              </div>
+            ` : `
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                ${filtered.map(item => `
+                  <div class="swipe-wrap rounded-2xl" data-swipe-kind="watch" data-swipe-id="${item.id}" data-swipe-no-right="1">
+                    <div class="swipe-bg bg-rose-500 text-white text-xs font-semibold rounded-2xl">
+                      <span class="ml-auto flex items-center gap-1.5" data-swipe-right-label>Delete <i data-lucide="trash-2" class="w-4 h-4"></i></span>
+                    </div>
+                    <article class="swipe-card h-full bg-white dark:bg-[#141A24] rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-soft p-4 flex flex-col justify-between gap-3">
+                    <div>
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                          <i data-lucide="${typeIcon[item.type] || 'film'}" class="w-3.5 h-3.5"></i>
+                          <span>${escapeHtml(item.type === 'Other' ? 'Doc / YouTube' : item.type)}</span>
+                        </div>
+                        <button type="button" data-watch-cycle="${item.id}" title="Tap to change status" class="text-[11px] font-semibold px-2.5 py-1 rounded-full transition-colors ${statusBadge[item.status] || statusBadge['Want to Watch']}">
+                          ${escapeHtml(item.status)}
+                        </button>
+                      </div>
+                      <h3 class="text-base font-semibold mt-2 leading-snug">${escapeHtml(item.title)}</h3>
+                      ${item.notes ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">${escapeHtml(item.notes)}</p>` : ''}
+                    </div>
+
+                    <div class="flex items-center justify-between pt-2.5 border-t border-slate-100 dark:border-slate-800/80">
+                      ${item.status === 'Completed' ? `
+                        <div class="flex items-center gap-0.5" aria-label="Rating">
+                          ${[1, 2, 3, 4, 5].map(star => `
+                            <button type="button" data-watch-rate="${item.id}" data-stars="${star}" class="p-0.5 transition-transform active:scale-90" aria-label="Rate ${star} stars">
+                              <i data-lucide="star" class="w-4 h-4 ${star <= (item.rating || 0) ? 'fill-amber-400 text-amber-400' : 'text-slate-300 dark:text-slate-600'}"></i>
+                            </button>
+                          `).join('')}
+                        </div>
+                      ` : `<span class="text-[11px] text-slate-400">Tap status pill to update</span>`}
+
+                      <div class="flex items-center gap-1">
+                        <button type="button" data-watch-edit="${item.id}" aria-label="Edit title" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                          <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <button type="button" data-watch-delete="${item.id}" aria-label="Delete title" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                          <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
+                    </div>
+                    </article>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      function renderMoney() {
+        const { owedToMe, iOwe, net } = computeMoneySummary();
+        const q = searchQueries.money.trim().toLowerCase();
+
+        const filtered = state.ious.filter(entry => {
+          if (moneyFilter === 'Pending' && entry.status !== 'Pending') return false;
+          if (moneyFilter === 'Owed to Me' && (entry.type !== 'Lent' || entry.status !== 'Pending')) return false;
+          if (moneyFilter === 'I Owe' && (entry.type !== 'Borrowed' || entry.status !== 'Pending')) return false;
+          if (moneyFilter === 'Settled' && entry.status !== 'Settled') return false;
+          if (!q) return true;
+          return entry.person.toLowerCase().includes(q) || (entry.note || '').toLowerCase().includes(q);
+        });
+
+        // Group entries by normalized person name
+        const groupMap = new Map();
+        for (const entry of filtered) {
+          const key = entry.person.trim().toLowerCase();
+          if (!groupMap.has(key)) {
+            groupMap.set(key, { name: entry.person.trim(), entries: [], pendingNet: 0, pendingCount: 0 });
+          }
+          const g = groupMap.get(key);
+          g.entries.push(entry);
+          if (entry.status === 'Pending') {
+            g.pendingCount += 1;
+            const amt = Number(entry.amount) || 0;
+            g.pendingNet += entry.type === 'Lent' ? amt : -amt;
+          }
+        }
+
+        const groups = Array.from(groupMap.values()).sort((a, b) => {
+          if (a.pendingCount > 0 && b.pendingCount === 0) return -1;
+          if (a.pendingCount === 0 && b.pendingCount > 0) return 1;
+          return Math.abs(b.pendingNet) - Math.abs(a.pendingNet);
+        });
+
+        const netBadgeCls = net > 0
+          ? 'text-emerald-200'
+          : net < 0
+            ? 'text-rose-200'
+            : 'text-white';
+
+        return `
+          <div class="view-enter space-y-5">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 class="text-2xl font-bold tracking-tight hidden md:block">Money Tracker</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Track friend IOUs & balances in ₹</p>
+              </div>
+              <button type="button" data-quick-add="money" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add IOU
+              </button>
+            </div>
+
+            <!-- Summary Banner -->
+            <div class="bg-gradient-to-br from-indigo-600 to-violet-700 rounded-2xl p-5 sm:p-6 text-white shadow-softLg">
+              <div class="grid grid-cols-3 gap-3 sm:gap-6">
+                <div>
+                  <p class="text-[11px] uppercase tracking-wider text-indigo-100 font-medium">Owed to Me</p>
+                  <p class="text-lg sm:text-2xl font-bold mt-1">${formatINR(owedToMe)}</p>
+                </div>
+                <div class="border-l border-white/15 pl-3 sm:pl-6">
+                  <p class="text-[11px] uppercase tracking-wider text-indigo-100 font-medium">I Owe</p>
+                  <p class="text-lg sm:text-2xl font-bold mt-1">${formatINR(iOwe)}</p>
+                </div>
+                <div class="border-l border-white/15 pl-3 sm:pl-6">
+                  <p class="text-[11px] uppercase tracking-wider text-indigo-100 font-medium">Net Balance</p>
+                  <p class="text-lg sm:text-2xl font-bold mt-1 ${netBadgeCls}">${formatSignedINR(net)}</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Search & Filters -->
+            <div class="space-y-2.5">
+              <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="search" data-search="money" value="${escapeHtml(searchQueries.money)}" placeholder="Search by friend or reason..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#141A24] border border-slate-200/80 dark:border-slate-800/80 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-soft" />
+              </div>
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                ${['All', 'Pending', 'Owed to Me', 'I Owe', 'Settled'].map(f => `
+                  <button type="button" data-money-filter="${f}" class="shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                    moneyFilter === f
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'bg-white dark:bg-[#141A24] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800/80'
+                  }">${f}</button>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Grouped by Person -->
+            ${groups.length === 0 ? `
+              <div class="bg-white dark:bg-[#141A24] rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                  <i data-lucide="wallet" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-semibold">No entries found</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Record a lent or borrowed amount to track balances.</p>
+              </div>
+            ` : `
+              <div class="space-y-3.5">
+                ${groups.map(group => {
+                  const initials = group.name.split(/\s+/).map(p => p[0] || '').join('').slice(0, 2).toUpperCase();
+                  const pNetText = group.pendingCount === 0
+                    ? 'Settled'
+                    : group.pendingNet > 0
+                      ? `owes you ${formatINR(group.pendingNet)}`
+                      : group.pendingNet < 0
+                        ? `you owe ${formatINR(group.pendingNet)}`
+                        : 'Even';
+                  const pNetCls = group.pendingCount === 0
+                    ? 'text-slate-500 dark:text-slate-400'
+                    : group.pendingNet > 0
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : group.pendingNet < 0
+                        ? 'text-rose-600 dark:text-rose-400'
+                        : 'text-slate-500';
+                  const safeKey = encodeURIComponent(group.name.trim().toLowerCase());
+
+                  return `
+                    <section class="bg-white dark:bg-[#141A24] rounded-2xl border border-slate-200/80 dark:border-slate-800/80 shadow-soft overflow-hidden">
+                      <div class="px-4 py-3.5 flex items-center justify-between gap-3 bg-slate-50/70 dark:bg-slate-900/30 border-b border-slate-100 dark:border-slate-800/70">
+                        <div class="flex items-center gap-3 min-w-0">
+                          <div class="w-9 h-9 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center shrink-0">
+                            ${escapeHtml(initials)}
+                          </div>
+                          <div class="min-w-0">
+                            <h3 class="text-sm font-semibold truncate">${escapeHtml(group.name)}</h3>
+                            <p class="text-xs font-medium ${pNetCls}">${pNetText}</p>
+                          </div>
+                        </div>
+                        ${group.pendingCount > 1 ? `
+                          <button type="button" data-money-settle-person="${safeKey}" class="shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 transition-colors">
+                            Settle all
+                          </button>
+                        ` : ''}
+                      </div>
+
+                      <div class="divide-y divide-slate-100 dark:divide-slate-800/70">
+                        ${group.entries.sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(entry => {
+                          const isSettled = entry.status === 'Settled';
+                          const isLent = entry.type === 'Lent';
+                          return `
+                            <div class="swipe-wrap" data-swipe-kind="money" data-swipe-id="${entry.id}">
+                              <div class="swipe-bg bg-emerald-500 text-white text-xs font-semibold">
+                                <span class="flex items-center gap-1.5" data-swipe-left-label><i data-lucide="${isSettled ? 'undo-2' : 'check-circle-2'}" class="w-4 h-4"></i> ${isSettled ? 'Reopen' : 'Settled'}</span>
+                                <span class="flex items-center gap-1.5 ml-auto" data-swipe-right-label>Delete <i data-lucide="trash-2" class="w-4 h-4"></i></span>
+                              </div>
+                              <div class="swipe-card bg-white dark:bg-[#141A24] px-4 py-3 flex items-center justify-between gap-3 ${isSettled ? 'opacity-65' : ''}">
+                                <div class="min-w-0 flex-1">
+                                  <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md ${
+                                      isSettled
+                                        ? 'bg-slate-100 dark:bg-slate-800 text-slate-500'
+                                        : isLent
+                                          ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                          : 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                                    }">${isLent ? 'Lent' : 'Borrowed'}</span>
+                                    <span class="text-sm font-bold ${isSettled ? 'line-through text-slate-500' : isLent ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}">${formatINR(entry.amount)}</span>
+                                    <span class="text-[11px] text-slate-400">${formatDateShort(entry.date)}</span>
+                                  </div>
+                                  ${entry.note ? `<p class="text-xs text-slate-600 dark:text-slate-400 mt-1 truncate">${escapeHtml(entry.note)}</p>` : ''}
+                                </div>
+
+                                <div class="flex items-center gap-1 shrink-0">
+                                  <button type="button" data-money-settle="${entry.id}" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors ${
+                                    isSettled
+                                      ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                                      : 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/25'
+                                  }">${isSettled ? 'Reopen' : 'Mark Settled'}</button>
+                                  <button type="button" data-money-edit="${entry.id}" aria-label="Edit entry" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                  </button>
+                                  <button type="button" data-money-delete="${entry.id}" aria-label="Delete entry" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-400 hover:text-rose-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          `;
+                        }).join('')}
+                      </div>
+                    </section>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+        `;
+      }
+
+      function renderNotes() {
+        const q = searchQueries.notes.trim().toLowerCase();
+        const filtered = state.notes.filter(n => {
+          if (noteColorFilter !== 'all' && (n.color || 'none') !== noteColorFilter) return false;
+          if (!q) return true;
+          return (n.title || '').toLowerCase().includes(q) || (n.body || '').toLowerCase().includes(q);
+        });
+
+        const pinned = filtered.filter(n => n.pinned).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        const others = filtered.filter(n => !n.pinned).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+
+        const cardHtml = (note) => {
+          const c = NOTE_COLORS[note.color] || NOTE_COLORS.none;
+          return `
+            <div class="swipe-wrap rounded-2xl" data-swipe-kind="notes" data-swipe-id="${note.id}" data-swipe-no-right="1">
+              <div class="swipe-bg bg-rose-500 text-white text-xs font-semibold rounded-2xl">
+                <span class="ml-auto flex items-center gap-1.5" data-swipe-right-label>Delete <i data-lucide="trash-2" class="w-4 h-4"></i></span>
+              </div>
+              <article class="swipe-card h-full rounded-2xl border p-4 shadow-soft flex flex-col justify-between gap-3 ${c.card} transition-all">
+              <div>
+                <div class="flex items-start justify-between gap-2">
+                  <h3 class="text-sm font-semibold leading-snug">${escapeHtml(note.title || 'Untitled Note')}</h3>
+                  <button type="button" data-note-pin="${note.id}" aria-label="${note.pinned ? 'Unpin note' : 'Pin note'}" class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-colors ${
+                    note.pinned ? 'text-amber-500 bg-amber-100/70 dark:bg-amber-500/20' : 'text-slate-400 hover:text-amber-500 hover:bg-black/5 dark:hover:bg-white/10'
+                  }">
+                    <i data-lucide="pin" class="w-3.5 h-3.5 ${note.pinned ? 'fill-amber-500' : ''}"></i>
+                  </button>
+                </div>
+                ${note.body ? `<p class="text-xs sm:text-[13px] text-slate-600 dark:text-slate-300 mt-2 whitespace-pre-line leading-relaxed">${escapeHtml(note.body)}</p>` : ''}
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-black/5 dark:border-white/5">
+                <span class="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                  <span class="w-2 h-2 rounded-full ${c.dot}"></span>
+                  ${c.label}
+                </span>
+                <div class="flex items-center gap-1">
+                  <button type="button" data-note-edit="${note.id}" aria-label="Edit note" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-note-delete="${note.id}" aria-label="Delete note" class="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+              </article>
+            </div>
+          `;
+        };
+
+        return `
+          <div class="view-enter space-y-5">
+            <div class="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 class="text-2xl font-bold tracking-tight hidden md:block">Quick Notes</h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">${state.notes.length} notes · ${state.notes.filter(n => n.pinned).length} pinned</p>
+              </div>
+              <button type="button" data-quick-add="notes" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> New note
+              </button>
+            </div>
+
+            <!-- Search & Color Filter -->
+            <div class="space-y-2.5">
+              <div class="relative">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input type="search" data-search="notes" value="${escapeHtml(searchQueries.notes)}" placeholder="Search notes & brain dumps..." class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white dark:bg-[#141A24] border border-slate-200/80 dark:border-slate-800/80 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-soft" />
+              </div>
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                <button type="button" data-note-filter="all" class="shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
+                  noteColorFilter === 'all' ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900' : 'bg-white dark:bg-[#141A24] text-slate-600 dark:text-slate-400 border border-slate-200/80 dark:border-slate-800/80'
+                }">All</button>
+                ${Object.entries(NOTE_COLORS).map(([key, cfg]) => `
+                  <button type="button" data-note-filter="${key}" class="shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+                    noteColorFilter === key ? 'bg-indigo-600 text-white' : 'bg-white dark:bg-[#141A24] text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-slate-800/80'
+                  }">
+                    <span class="w-2 h-2 rounded-full ${cfg.dot}"></span> ${cfg.label}
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            ${filtered.length === 0 ? `
+              <div class="bg-white dark:bg-[#141A24] rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 p-10 text-center">
+                <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3">
+                  <i data-lucide="sticky-note" class="w-6 h-6"></i>
+                </div>
+                <p class="text-sm font-semibold">No notes found</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Tap + to jot down an idea, errand, or reminder.</p>
+              </div>
+            ` : `
+              ${pinned.length > 0 ? `
+                <div class="space-y-2.5">
+                  <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-1">Pinned</p>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">${pinned.map(cardHtml).join('')}</div>
+                </div>
+              ` : ''}
+              ${others.length > 0 ? `
+                <div class="space-y-2.5">
+                  ${pinned.length > 0 ? '<p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-1">Others</p>' : ''}
+                  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">${others.map(cardHtml).join('')}</div>
+                </div>
+              ` : ''}
+            `}
+          </div>
+        `;
+      }
+
+      function renderCurrentView() {
+        const container = document.getElementById('app-content');
+        const activeSearch = document.activeElement?.getAttribute('data-search');
+        const selStart = activeSearch ? document.activeElement.selectionStart : null;
+
+        if (activeTab === 'home') container.innerHTML = renderHome();
+        else if (activeTab === 'grocery') container.innerHTML = renderGrocery();
+        else if (activeTab === 'watch') container.innerHTML = renderWatch();
+        else if (activeTab === 'money') container.innerHTML = renderMoney();
+        else if (activeTab === 'notes') container.innerHTML = renderNotes();
+
+        renderNav();
+        refreshIcons();
+
+        if (activeSearch) {
+          const inp = container.querySelector(`[data-search="${activeSearch}"]`);
+          if (inp) {
+            inp.focus();
+            if (typeof selStart === 'number') {
+              try { inp.setSelectionRange(selStart, selStart); } catch (e) {}
+            }
+          }
+        }
+      }
+
+      // ---- MODALS ----
+
+      function openModal(html) {
+        const root = document.getElementById('modal-root');
+        document.body.classList.add('overflow-hidden');
+        root.className = 'fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4';
+        root.innerHTML = `
+          <div class="modal-backdrop absolute inset-0 bg-slate-900/50 backdrop-blur-[2px]" data-action="close-modal"></div>
+          <div class="modal-panel relative z-10 w-full sm:max-w-md bg-white dark:bg-[#141A24] rounded-t-3xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800/80 shadow-softLg max-h-[90vh] overflow-y-auto p-5 sm:p-6 pb-safe">
+            ${html}
+          </div>
+        `;
+        refreshIcons();
+      }
+
+      function closeModal() {
+        const root = document.getElementById('modal-root');
+        document.body.classList.remove('overflow-hidden');
+        root.className = 'fixed inset-0 z-50 hidden';
+        root.innerHTML = '';
+      }
+
+      function openAddModal(defaultType, existing = null) {
+        const mode = defaultType === 'home' ? 'grocery' : defaultType;
+        const isEdit = !!existing;
+        const tabsHtml = isEdit ? '' : `
+          <div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800/80 mb-5">
+            ${[
+              { id: 'grocery', label: 'Grocery' },
+              { id: 'watch', label: 'Watch' },
+              { id: 'money', label: 'IOU' },
+              { id: 'notes', label: 'Note' }
+            ].map(t => `
+              <button type="button" data-modal-switch="${t.id}" class="py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                mode === t.id ? 'bg-white dark:bg-[#141A24] text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-600 dark:text-slate-400'
+              }">${t.label}</button>
+            `).join('')}
+          </div>
+        `;
+
+        let title = isEdit ? 'Edit Item' : 'Quick Add';
+        let body = '';
+
+        if (mode === 'grocery') {
+          title = isEdit ? 'Edit Grocery Item' : 'Add Grocery Item';
+          body = `
+            <form id="entity-form" data-form-type="grocery" data-edit-id="${existing?.id || ''}" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Item Name</label>
+                <input name="name" type="text" required value="${escapeHtml(existing?.name || '')}" placeholder="e.g. Organic Eggs" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Quantity (optional)</label>
+                  <input name="qty" type="text" value="${escapeHtml(existing?.qty || '')}" placeholder="e.g. 12 pcs" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Category</label>
+                  <select name="category" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    ${GROCERY_CATEGORIES.map(c => `<option value="${c}" ${existing?.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors">${isEdit ? 'Save Changes' : 'Add to Grocery List'}</button>
+            </form>
+          `;
+        } else if (mode === 'watch') {
+          title = isEdit ? 'Edit Watch Title' : 'Add to Watch-List';
+          body = `
+            <form id="entity-form" data-form-type="watch" data-edit-id="${existing?.id || ''}" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Title</label>
+                <input name="title" type="text" required value="${escapeHtml(existing?.title || '')}" placeholder="Movie, series, or video title" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Type</label>
+                  <select name="type" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    ${WATCH_TYPES.map(t => `<option value="${t}" ${existing?.type === t ? 'selected' : ''}>${t === 'Other' ? 'YouTube / Doc / Other' : t}</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Status</label>
+                  <select id="watch-status-select" name="status" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    ${WATCH_STATUSES.map(s => `<option value="${s}" ${existing?.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Platform / Notes</label>
+                <input name="notes" type="text" value="${escapeHtml(existing?.notes || '')}" placeholder="e.g. Netflix, Prime Video, YouTube" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div id="watch-rating-group" class="${existing?.status === 'Completed' ? '' : 'hidden'}">
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Rating (1–5 stars)</label>
+                <select name="rating" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="0" ${!existing?.rating ? 'selected' : ''}>Unrated</option>
+                  ${[5, 4, 3, 2, 1].map(r => `<option value="${r}" ${Number(existing?.rating) === r ? 'selected' : ''}>${r} Star${r > 1 ? 's' : ''}</option>`).join('')}
+                </select>
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors">${isEdit ? 'Save Changes' : 'Add to Watch-List'}</button>
+            </form>
+          `;
+        } else if (mode === 'money') {
+          title = isEdit ? 'Edit IOU Entry' : 'Add Money IOU';
+          body = `
+            <form id="entity-form" data-form-type="money" data-edit-id="${existing?.id || ''}" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Person's Name</label>
+                <input name="person" type="text" required value="${escapeHtml(existing?.person || '')}" placeholder="e.g. Rohan Kulkarni" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Amount (₹)</label>
+                  <input name="amount" type="number" step="0.01" min="0.01" required value="${existing ? escapeHtml(existing.amount) : ''}" placeholder="500" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Type</label>
+                  <select name="type" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="Lent" ${existing?.type === 'Lent' ? 'selected' : ''}>Lent (Owed to Me)</option>
+                    <option value="Borrowed" ${existing?.type === 'Borrowed' ? 'selected' : ''}>Borrowed (I Owe)</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Reason / Note</label>
+                <input name="note" type="text" value="${escapeHtml(existing?.note || '')}" placeholder="e.g. Dinner bill split" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Date</label>
+                  <input name="date" type="date" value="${escapeHtml(existing?.date || todayISO())}" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Status</label>
+                  <select name="status" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="Pending" ${!existing || existing.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                    <option value="Settled" ${existing?.status === 'Settled' ? 'selected' : ''}>Settled</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors">${isEdit ? 'Save Changes' : 'Add IOU Entry'}</button>
+            </form>
+          `;
+        } else {
+          title = isEdit ? 'Edit Note' : 'New Quick Note';
+          const selectedColor = existing?.color || 'none';
+          body = `
+            <form id="entity-form" data-form-type="notes" data-edit-id="${existing?.id || ''}" class="space-y-4">
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Title</label>
+                <input name="title" type="text" value="${escapeHtml(existing?.title || '')}" placeholder="e.g. Weekend Errands" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Note</label>
+                <textarea name="body" rows="4" placeholder="Write anything..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none">${escapeHtml(existing?.body || '')}</textarea>
+              </div>
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                  ${Object.entries(NOTE_COLORS).map(([key, cfg]) => `
+                    <label class="cursor-pointer" title="${cfg.label}">
+                      <input type="radio" name="color" value="${key}" ${selectedColor === key ? 'checked' : ''} class="peer sr-only" />
+                      <span class="w-6 h-6 rounded-full ${cfg.dot} block ring-2 ring-offset-2 ring-transparent peer-checked:ring-indigo-500 dark:ring-offset-[#141A24] transition-all"></span>
+                    </label>
+                  `).join('')}
+                </div>
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300 cursor-pointer">
+                  <input type="checkbox" name="pinned" ${existing?.pinned ? 'checked' : ''} class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                  Pin to top
+                </label>
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors">${isEdit ? 'Save Note' : 'Save Note'}</button>
+            </form>
+          `;
+        }
+
+        openModal(`
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="text-lg font-bold tracking-tight">${title}</h3>
+            <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+          ${tabsHtml}
+          ${body}
+        `);
+        const statusSel = document.getElementById('watch-status-select');
+        const ratingGrp = document.getElementById('watch-rating-group');
+        if (statusSel && ratingGrp) {
+          statusSel.addEventListener('change', () => {
+            ratingGrp.classList.toggle('hidden', statusSel.value !== 'Completed');
+          });
+        }
+      }
+
+      function openSettingsModal() {
+        const isDark = state.settings.theme === 'dark';
+        openModal(`
+          <div class="flex items-center justify-between mb-5">
+            <h3 class="text-lg font-bold tracking-tight">Settings & Backup</h3>
+            <button type="button" data-action="close-modal" aria-label="Close" class="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="space-y-4">
+            <!-- Appearance -->
+            <div class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800">
+              <div class="flex items-center gap-3">
+                <i data-lucide="${isDark ? 'sun' : 'moon'}" class="w-4 h-4 text-indigo-500"></i>
+                <div>
+                  <p class="text-sm font-semibold">Appearance</p>
+                  <p class="text-xs text-slate-500 dark:text-slate-400">Currently ${isDark ? 'Dark' : 'Light'} mode</p>
+                </div>
+              </div>
+              <button type="button" data-action="modal-toggle-theme" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-white dark:bg-[#141A24] border border-slate-200 dark:border-slate-700 hover:border-indigo-400 transition-colors">Switch</button>
+            </div>
+
+            <!-- JSON Backup -->
+            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 space-y-3">
+              <div>
+                <p class="text-sm font-semibold">Local Data Backup</p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Everything is saved in your browser's local storage. Export a JSON file to keep a safe copy or move devices.</p>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" data-action="export-json" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Export JSON
+                </button>
+                <button type="button" data-action="import-json" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-white dark:bg-[#141A24] border border-slate-200 dark:border-slate-700 hover:border-indigo-400 text-xs font-semibold transition-colors">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import JSON
+                </button>
+              </div>
+            </div>
+
+            <!-- PWA Install -->
+            ${deferredInstallPrompt ? `
+              <button type="button" data-action="install-pwa" class="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors">
+                <i data-lucide="smartphone" class="w-4 h-4"></i> Install LifeHub on Home Screen
+              </button>
+            ` : `
+              <div class="p-3.5 rounded-2xl bg-indigo-50/70 dark:bg-indigo-500/10 border border-indigo-200/70 dark:border-indigo-800/50 text-xs text-indigo-800 dark:text-indigo-200 leading-relaxed">
+                <strong>Install as an app:</strong> On Android Chrome, open the menu (⋮) and tap <em>Add to Home screen</em> / <em>Install app</em> when hosted over HTTPS.
+              </div>
+            `}
+
+            <!-- Data Management -->
+            <div class="pt-2 border-t border-slate-200/70 dark:border-slate-800 flex flex-col gap-2">
+              <button type="button" data-action="confirm-clear-demo" class="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-100 dark:hover:bg-rose-500/20 text-xs font-semibold transition-colors">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear Demo / All Data
+              </button>
+              <button type="button" data-action="load-demo" class="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 text-xs font-medium transition-colors">
+                Restore sample items
+              </button>
+            </div>
+          </div>
+        `);
+      }
+
+      function openConfirmModal(title, message, confirmLabel, onConfirm) {
+        openModal(`
+          <div class="space-y-4">
+            <h3 class="text-lg font-bold tracking-tight">${escapeHtml(title)}</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">${escapeHtml(message)}</p>
+            <div class="grid grid-cols-2 gap-2.5 pt-2">
+              <button type="button" data-action="close-modal" class="py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-sm font-semibold">Cancel</button>
+              <button type="button" id="confirm-yes-btn" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold">${escapeHtml(confirmLabel)}</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+          onConfirm();
+          closeModal();
+        });
+      }
+
+      // ---- EXPORT / IMPORT ----
+
+      function exportJSON() {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `lifehub-backup-${todayISO()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('Backup downloaded', 'success');
+      }
+
+      function handleImportFile(file) {
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (!parsed || typeof parsed !== 'object') throw new Error('Invalid file');
+            state = normalizeState(parsed);
+            state.settings.isDemo = false;
+            persist();
+            applyTheme();
+            renderCurrentView();
+            closeModal();
+            showToast('Backup restored successfully', 'success');
+          } catch (err) {
+            showToast('Invalid JSON backup file', 'danger');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // ---- EVENT DELEGATION ----
+
+      document.addEventListener('click', (e) => {
+        const navBtn = e.target.closest('[data-nav]');
+        if (navBtn) {
+          activeTab = navBtn.getAttribute('data-nav');
+          renderCurrentView();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+
+        const quickAddBtn = e.target.closest('[data-quick-add]');
+        if (quickAddBtn) {
+          openAddModal(quickAddBtn.getAttribute('data-quick-add'));
+          return;
+        }
+
+        const modalSwitch = e.target.closest('[data-modal-switch]');
+        if (modalSwitch) {
+          openAddModal(modalSwitch.getAttribute('data-modal-switch'));
+          return;
+        }
+
+        const actionBtn = e.target.closest('[data-action]');
+        if (actionBtn) {
+          const action = actionBtn.getAttribute('data-action');
+          if (action === 'close-modal') closeModal();
+          else if (action === 'open-settings') openSettingsModal();
+          else if (action === 'modal-toggle-theme') { toggleTheme(); openSettingsModal(); }
+          else if (action === 'export-json') exportJSON();
+          else if (action === 'import-json') document.getElementById('import-file-input').click();
+          else if (action === 'install-pwa' && deferredInstallPrompt) {
+            deferredInstallPrompt.prompt();
+            deferredInstallPrompt.userChoice.finally(() => {
+              deferredInstallPrompt = null;
+              closeModal();
+            });
+          } else if (action === 'confirm-clear-demo') {
+            openConfirmModal(
+              'Clear all data?',
+              'This removes all sample and saved items from groceries, watch-list, money tracker, and notes on this device.',
+              'Clear Data',
+              () => {
+                state = getEmptyData(state.settings.theme);
+                persist();
+                renderCurrentView();
+                showToast('All data cleared');
+              }
+            );
+          } else if (action === 'load-demo') {
+            const currentTheme = state.settings.theme;
+            state = getDemoData();
+            state.settings.theme = currentTheme;
+            persist();
+            renderCurrentView();
+            closeModal();
+            showToast('Sample items restored', 'success');
+          } else if (action === 'clear-bought') {
+            const snap = snapshotData();
+            const count = state.groceries.filter(g => g.bought).length;
+            state.groceries = state.groceries.filter(g => !g.bought);
+            persist();
+            renderCurrentView();
+            showToast(`Cleared ${count} bought item${count === 1 ? '' : 's'}`, 'default', () => restoreSnapshot(snap));
+          } else if (action === 'toggle-bought-section') {
+            boughtCollapsed = !boughtCollapsed;
+            renderCurrentView();
+          }
+          return;
+        }
+
+        // Grocery events
+        const catToggle = e.target.closest('[data-cat-toggle]');
+        if (catToggle) {
+          const cat = catToggle.getAttribute('data-cat-toggle');
+          collapsedCategories[cat] = !collapsedCategories[cat];
+          renderCurrentView();
+          return;
+        }
+        const gToggle = e.target.closest('[data-grocery-toggle]');
+        if (gToggle) {
+          const id = gToggle.getAttribute('data-grocery-toggle');
+          const item = state.groceries.find(g => g.id === id);
+          if (item) {
+            item.bought = !item.bought;
+            persist();
+            renderCurrentView();
+          }
+          return;
+        }
+        const gEdit = e.target.closest('[data-grocery-edit]');
+        if (gEdit) {
+          const item = state.groceries.find(g => g.id === gEdit.getAttribute('data-grocery-edit'));
+          if (item) openAddModal('grocery', item);
+          return;
+        }
+        const gDel = e.target.closest('[data-grocery-delete]');
+        if (gDel) {
+          const snap = snapshotData();
+          const id = gDel.getAttribute('data-grocery-delete');
+          state.groceries = state.groceries.filter(g => g.id !== id);
+          persist();
+          renderCurrentView();
+          showToast('Item removed', 'default', () => restoreSnapshot(snap));
+          return;
+        }
+
+        // Watch-list events
+        const wStatusFilter = e.target.closest('[data-watch-status]');
+        if (wStatusFilter) {
+          watchStatusFilter = wStatusFilter.getAttribute('data-watch-status');
+          renderCurrentView();
+          return;
+        }
+        const wTypeFilter = e.target.closest('[data-watch-type]');
+        if (wTypeFilter) {
+          watchTypeFilter = wTypeFilter.getAttribute('data-watch-type');
+          renderCurrentView();
+          return;
+        }
+        const wCycle = e.target.closest('[data-watch-cycle]');
+        if (wCycle) {
+          const item = state.watchlist.find(w => w.id === wCycle.getAttribute('data-watch-cycle'));
+          if (item) {
+            const idx = WATCH_STATUSES.indexOf(item.status);
+            item.status = WATCH_STATUSES[(idx + 1) % WATCH_STATUSES.length];
+            persist();
+            renderCurrentView();
+            showToast(`Marked as ${item.status}`);
+          }
+          return;
+        }
+        const wRate = e.target.closest('[data-watch-rate]');
+        if (wRate) {
+          const id = wRate.getAttribute('data-watch-rate');
+          const stars = Number(wRate.getAttribute('data-stars'));
+          const item = state.watchlist.find(w => w.id === id);
+          if (item) {
+            item.rating = item.rating === stars ? 0 : stars;
+            persist();
+            renderCurrentView();
+          }
+          return;
+        }
+        const wEdit = e.target.closest('[data-watch-edit]');
+        if (wEdit) {
+          const item = state.watchlist.find(w => w.id === wEdit.getAttribute('data-watch-edit'));
+          if (item) openAddModal('watch', item);
+          return;
+        }
+        const wDel = e.target.closest('[data-watch-delete]');
+        if (wDel) {
+          const snap = snapshotData();
+          const id = wDel.getAttribute('data-watch-delete');
+          state.watchlist = state.watchlist.filter(w => w.id !== id);
+          persist();
+          renderCurrentView();
+          showToast('Title deleted', 'default', () => restoreSnapshot(snap));
+          return;
+        }
+
+        // Money events
+        const mFilter = e.target.closest('[data-money-filter]');
+        if (mFilter) {
+          moneyFilter = mFilter.getAttribute('data-money-filter');
+          renderCurrentView();
+          return;
+        }
+        const mSettle = e.target.closest('[data-money-settle]');
+        if (mSettle) {
+          const snap = snapshotData();
+          const entry = state.ious.find(i => i.id === mSettle.getAttribute('data-money-settle'));
+          if (entry) {
+            entry.status = entry.status === 'Settled' ? 'Pending' : 'Settled';
+            persist();
+            renderCurrentView();
+            showToast(
+              entry.status === 'Settled' ? 'Marked as settled' : 'Reopened entry',
+              entry.status === 'Settled' ? 'success' : 'default',
+              () => restoreSnapshot(snap)
+            );
+          }
+          return;
+        }
+        const mSettlePerson = e.target.closest('[data-money-settle-person]');
+        if (mSettlePerson) {
+          const snap = snapshotData();
+          const key = decodeURIComponent(mSettlePerson.getAttribute('data-money-settle-person'));
+          state.ious.forEach(entry => {
+            if (entry.person.trim().toLowerCase() === key && entry.status === 'Pending') {
+              entry.status = 'Settled';
+            }
+          });
+          persist();
+          renderCurrentView();
+          showToast('All entries settled', 'success', () => restoreSnapshot(snap));
+          return;
+        }
+        const mEdit = e.target.closest('[data-money-edit]');
+        if (mEdit) {
+          const entry = state.ious.find(i => i.id === mEdit.getAttribute('data-money-edit'));
+          if (entry) openAddModal('money', entry);
+          return;
+        }
+        const mDel = e.target.closest('[data-money-delete]');
+        if (mDel) {
+          const snap = snapshotData();
+          const id = mDel.getAttribute('data-money-delete');
+          state.ious = state.ious.filter(i => i.id !== id);
+          persist();
+          renderCurrentView();
+          showToast('Entry deleted', 'default', () => restoreSnapshot(snap));
+          return;
+        }
+
+        // Notes events
+        const nFilter = e.target.closest('[data-note-filter]');
+        if (nFilter) {
+          noteColorFilter = nFilter.getAttribute('data-note-filter');
+          renderCurrentView();
+          return;
+        }
+        const nPin = e.target.closest('[data-note-pin]');
+        if (nPin) {
+          const note = state.notes.find(n => n.id === nPin.getAttribute('data-note-pin'));
+          if (note) {
+            note.pinned = !note.pinned;
+            note.updatedAt = Date.now();
+            persist();
+            renderCurrentView();
+          }
+          return;
+        }
+        const nEdit = e.target.closest('[data-note-edit]');
+        if (nEdit) {
+          const note = state.notes.find(n => n.id === nEdit.getAttribute('data-note-edit'));
+          if (note) openAddModal('notes', note);
+          return;
+        }
+        const nDel = e.target.closest('[data-note-delete]');
+        if (nDel) {
+          const snap = snapshotData();
+          const id = nDel.getAttribute('data-note-delete');
+          state.notes = state.notes.filter(n => n.id !== id);
+          persist();
+          renderCurrentView();
+          showToast('Note deleted', 'default', () => restoreSnapshot(snap));
+          return;
+        }
+      });
+
+      document.addEventListener('input', (e) => {
+        const searchKey = e.target.getAttribute('data-search');
+        if (searchKey && Object.prototype.hasOwnProperty.call(searchQueries, searchKey)) {
+          searchQueries[searchKey] = e.target.value;
+          renderCurrentView();
+        }
+      });
+
+      document.addEventListener('submit', (e) => {
+        if (e.target.id === 'grocery-inline-form') {
+          e.preventDefault();
+          const nameInp = document.getElementById('grocery-quick-name');
+          const qtyInp = document.getElementById('grocery-quick-qty');
+          const catSel = document.getElementById('grocery-quick-cat');
+          const name = nameInp.value.trim();
+          if (!name) return;
+          lastGroceryCategory = catSel.value;
+          state.groceries.unshift({
+            id: uid(),
+            name,
+            qty: qtyInp.value.trim(),
+            category: catSel.value,
+            bought: false,
+            createdAt: Date.now()
+          });
+          persist();
+          renderCurrentView();
+          const nextInp = document.getElementById('grocery-quick-name');
+          if (nextInp) nextInp.focus();
+          showToast('Added to grocery list', 'success');
+          return;
+        }
+
+        if (e.target.id === 'entity-form') {
+          e.preventDefault();
+          const form = e.target;
+          const type = form.getAttribute('data-form-type');
+          const editId = form.getAttribute('data-edit-id');
+          const fd = new FormData(form);
+
+          if (type === 'grocery') {
+            const payload = {
+              name: String(fd.get('name') || '').trim(),
+              qty: String(fd.get('qty') || '').trim(),
+              category: String(fd.get('category') || 'Other')
+            };
+            if (!payload.name) return;
+            if (editId) {
+              const target = state.groceries.find(g => g.id === editId);
+              if (target) Object.assign(target, payload);
+            } else {
+              state.groceries.unshift({ id: uid(), ...payload, bought: false, createdAt: Date.now() });
+            }
+            showToast(editId ? 'Grocery updated' : 'Grocery added', 'success');
+          } else if (type === 'watch') {
+            const payload = {
+              title: String(fd.get('title') || '').trim(),
+              type: String(fd.get('type') || 'Movie'),
+              status: String(fd.get('status') || 'Want to Watch'),
+              notes: String(fd.get('notes') || '').trim(),
+              rating: Number(fd.get('rating') || 0)
+            };
+            if (!payload.title) return;
+            if (editId) {
+              const target = state.watchlist.find(w => w.id === editId);
+              if (target) Object.assign(target, payload);
+            } else {
+              state.watchlist.unshift({ id: uid(), ...payload, createdAt: Date.now() });
+            }
+            showToast(editId ? 'Title updated' : 'Added to watch-list', 'success');
+          } else if (type === 'money') {
+            const amt = Number(fd.get('amount'));
+            const person = String(fd.get('person') || '').trim();
+            if (!person || isNaN(amt) || amt <= 0) return;
+            const payload = {
+              person,
+              amount: amt,
+              type: String(fd.get('type') || 'Lent'),
+              note: String(fd.get('note') || '').trim(),
+              date: String(fd.get('date') || todayISO()),
+              status: String(fd.get('status') || 'Pending')
+            };
+            if (editId) {
+              const target = state.ious.find(i => i.id === editId);
+              if (target) Object.assign(target, payload);
+            } else {
+              state.ious.unshift({ id: uid(), ...payload, createdAt: Date.now() });
+            }
+            showToast(editId ? 'IOU updated' : 'IOU saved', 'success');
+          } else if (type === 'notes') {
+            const title = String(fd.get('title') || '').trim();
+            const body = String(fd.get('body') || '').trim();
+            if (!title && !body) {
+              showToast('Enter a title or note first', 'danger');
+              return;
+            }
+            const payload = {
+              title: title || 'Untitled Note',
+              body,
+              color: String(fd.get('color') || 'none'),
+              pinned: form.querySelector('[name="pinned"]').checked,
+              updatedAt: Date.now()
+            };
+            if (editId) {
+              const target = state.notes.find(n => n.id === editId);
+              if (target) Object.assign(target, payload);
+            } else {
+              state.notes.unshift({ id: uid(), ...payload });
+            }
+            showToast(editId ? 'Note updated' : 'Note saved', 'success');
+          }
+
+          persist();
+          closeModal();
+          renderCurrentView();
+        }
+      });
+
+      document.getElementById('fab-btn').addEventListener('click', () => openAddModal(activeTab));
+      document.getElementById('sidebar-theme-btn').addEventListener('click', toggleTheme);
+      document.getElementById('mobile-theme-btn').addEventListener('click', toggleTheme);
+      document.getElementById('sidebar-settings-btn').addEventListener('click', openSettingsModal);
+      document.getElementById('mobile-settings-btn').addEventListener('click', openSettingsModal);
+
+      document.getElementById('import-file-input').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (file) handleImportFile(file);
+        e.target.value = '';
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeModal();
+      });
+
+      // PWA install prompt & inline manifest metadata
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+      });
+
+      // Mobile touch swipe gestures (right = check/settle, left = delete with Undo)
+      let swipeState = null;
+
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        if (e.target.closest('button, input, select, textarea, a')) return;
+        const wrap = e.target.closest('.swipe-wrap');
+        if (!wrap) return;
+        const card = wrap.querySelector('.swipe-card');
+        const bg = wrap.querySelector('.swipe-bg');
+        if (!card || !bg) return;
+        const touch = e.touches[0];
+        swipeState = {
+          wrap,
+          card,
+          bg,
+          kind: wrap.getAttribute('data-swipe-kind'),
+          id: wrap.getAttribute('data-swipe-id'),
+          noRight: wrap.getAttribute('data-swipe-no-right') === '1',
+          startX: touch.clientX,
+          startY: touch.clientY,
+          dx: 0,
+          locked: false,
+          cancelled: false
+        };
+        card.style.transition = 'none';
+      }, { passive: true });
+
+      document.addEventListener('touchmove', (e) => {
+        if (!swipeState || swipeState.cancelled || e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        const dx = touch.clientX - swipeState.startX;
+        const dy = touch.clientY - swipeState.startY;
+
+        if (!swipeState.locked) {
+          if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) {
+            swipeState.cancelled = true;
+            swipeState = null;
+            return;
+          }
+          if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+            swipeState.locked = true;
+          } else {
+            return;
+          }
+        }
+
+        const clampedDx = swipeState.noRight && dx > 0 ? 0 : Math.max(-120, Math.min(120, dx));
+        swipeState.dx = clampedDx;
+        swipeState.card.style.transform = `translateX(${clampedDx}px)`;
+
+        const bg = swipeState.bg;
+        const leftLbl = bg.querySelector('[data-swipe-left-label]');
+        const rightLbl = bg.querySelector('[data-swipe-right-label]');
+        const progress = Math.min(1, Math.abs(clampedDx) / 68);
+        bg.style.opacity = clampedDx === 0 ? '0' : String(Math.max(0.25, progress));
+
+        if (clampedDx < 0) {
+          bg.className = 'swipe-bg bg-rose-500 text-white text-xs font-semibold' + (swipeState.noRight ? ' rounded-2xl' : '');
+          if (leftLbl) leftLbl.style.opacity = '0';
+          if (rightLbl) rightLbl.style.opacity = '1';
+        } else if (clampedDx > 0) {
+          const isRestore = swipeState.kind === 'grocery' && state.groceries.find(g => g.id === swipeState.id)?.bought;
+          bg.className = `swipe-bg ${isRestore ? 'bg-amber-500' : 'bg-emerald-500'} text-white text-xs font-semibold`;
+          if (leftLbl) leftLbl.style.opacity = '1';
+          if (rightLbl) rightLbl.style.opacity = '0';
+        }
+      }, { passive: true });
+
+      function finishSwipe() {
+        if (!swipeState) return;
+        const st = swipeState;
+        swipeState = null;
+        const threshold = 68;
+
+        if (!st.locked || Math.abs(st.dx) < threshold) {
+          st.card.style.transition = 'transform 0.18s cubic-bezier(0.22, 1, 0.36, 1)';
+          st.card.style.transform = 'translateX(0)';
+          st.bg.style.opacity = '0';
+          return;
+        }
+
+        const dir = st.dx > 0 ? 1 : -1;
+        st.card.style.transition = 'transform 0.18s ease-in, opacity 0.18s ease';
+        st.card.style.transform = `translateX(${dir * 105}%)`;
+        st.card.style.opacity = '0.5';
+
+        setTimeout(() => {
+          const snap = snapshotData();
+          if (dir === -1) {
+            if (st.kind === 'grocery') {
+              state.groceries = state.groceries.filter(g => g.id !== st.id);
+              persist();
+              renderCurrentView();
+              showToast('Item removed', 'default', () => restoreSnapshot(snap));
+            } else if (st.kind === 'watch') {
+              state.watchlist = state.watchlist.filter(w => w.id !== st.id);
+              persist();
+              renderCurrentView();
+              showToast('Title deleted', 'default', () => restoreSnapshot(snap));
+            } else if (st.kind === 'money') {
+              state.ious = state.ious.filter(i => i.id !== st.id);
+              persist();
+              renderCurrentView();
+              showToast('Entry deleted', 'default', () => restoreSnapshot(snap));
+            } else if (st.kind === 'notes') {
+              state.notes = state.notes.filter(n => n.id !== st.id);
+              persist();
+              renderCurrentView();
+              showToast('Note deleted', 'default', () => restoreSnapshot(snap));
+            }
+          } else if (dir === 1 && !st.noRight) {
+            if (st.kind === 'grocery') {
+              const item = state.groceries.find(g => g.id === st.id);
+              if (item) {
+                item.bought = !item.bought;
+                persist();
+                renderCurrentView();
+                showToast(item.bought ? 'Moved to Bought' : 'Restored to list', item.bought ? 'success' : 'default', () => restoreSnapshot(snap));
+              }
+            } else if (st.kind === 'money') {
+              const entry = state.ious.find(i => i.id === st.id);
+              if (entry) {
+                entry.status = entry.status === 'Settled' ? 'Pending' : 'Settled';
+                persist();
+                renderCurrentView();
+                showToast(entry.status === 'Settled' ? 'Marked as settled' : 'Reopened entry', entry.status === 'Settled' ? 'success' : 'default', () => restoreSnapshot(snap));
+              }
+            }
+          }
+        }, 170);
+      }
+
+      document.addEventListener('touchend', finishSwipe, { passive: true });
+      document.addEventListener('touchcancel', finishSwipe, { passive: true });
+
+
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      // Initial render
+      applyTheme();
+      renderCurrentView();
+    })();
+  </script>
+</body>
+</html>
